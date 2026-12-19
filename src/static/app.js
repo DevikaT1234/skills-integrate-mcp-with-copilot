@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const fullActivities = new Set();
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -12,6 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Clear loading message
       activitiesList.innerHTML = "";
+      activitySelect.innerHTML =
+        '<option value="">-- Select an activity --</option>';
+      fullActivities.clear();
 
       // Populate activities list
       Object.entries(activities).forEach(([name, details]) => {
@@ -20,6 +24,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const spotsLeft =
           details.max_participants - details.participants.length;
+        const isFull = spotsLeft <= 0;
+        if (isFull) {
+          fullActivities.add(name);
+        }
 
         // Create participants HTML with delete icons instead of bullet points
         const participantsHTML =
@@ -41,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <h4>${name}</h4>
           <p>${details.description}</p>
           <p><strong>Schedule:</strong> ${details.schedule}</p>
-          <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
+          <p><strong>Availability:</strong> ${isFull ? "Full - no spots remaining" : `${spotsLeft} spots left`}</p>
           <div class="participants-container">
             ${participantsHTML}
           </div>
@@ -53,6 +61,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const option = document.createElement("option");
         option.value = name;
         option.textContent = name;
+        if (isFull) {
+          option.disabled = true;
+          option.textContent = `${name} - Full`;
+        }
         activitySelect.appendChild(option);
       });
 
@@ -116,6 +128,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const email = document.getElementById("email").value;
     const activity = document.getElementById("activity").value;
+
+    if (fullActivities.has(activity)) {
+      messageDiv.textContent =
+        `Activity '${activity}' is full`;
+      messageDiv.className = "error";
+      messageDiv.classList.remove("hidden");
+      setTimeout(() => {
+        messageDiv.classList.add("hidden");
+      }, 5000);
+      return;
+    }
 
     try {
       const response = await fetch(
